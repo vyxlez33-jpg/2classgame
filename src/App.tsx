@@ -18,7 +18,7 @@ import {
   Footprints,
   Compass,
 } from 'lucide-react';
-import { TopicId, GameModeId, PlayerProfile } from './types/game';
+import { TopicId, GameModeId, PlayerProfile, GradeLevel } from './types/game';
 import { TOPICS } from './data/russianCurriculum';
 import { SpaceRocketGame } from './components/games/SpaceRocketGame';
 import { TreasureChestsGame } from './components/games/TreasureChestsGame';
@@ -32,8 +32,7 @@ import { CertificateModal } from './components/CertificateModal';
 import { eduSound } from './utils/eduAudio';
 
 const DEFAULT_PROFILE: PlayerProfile = {
-  name: 'Ученик 2 класса',
-  avatar: 'fox',
+  name: 'Ученик',
   stars: 18,
   score: 240,
   level: 2,
@@ -41,19 +40,26 @@ const DEFAULT_PROFILE: PlayerProfile = {
   gamesPlayed: 6,
   streak: 3,
   completedTopics: { shypyashie: true },
-  achievements: ['Первые шаги', 'Космический юнга', 'Повелитель шариков'],
-  dailyGoal: {
-    targetStars: 10,
-    currentStars: 6,
-  },
 };
 
 export default function App() {
+  const [currentGrade, setCurrentGrade] = useState<GradeLevel>(2);
   const [selectedTopic, setSelectedTopic] = useState<TopicId>('shypyashie');
   const [activeGame, setActiveGame] = useState<GameModeId | null>(null);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+
+  const handleGradeChange = (newGrade: GradeLevel) => {
+    setCurrentGrade(newGrade);
+    const topicsForGrade = TOPICS.filter(
+      (t) => t.id !== 'all' && (t.gradeLevel === newGrade || t.gradeLevel === 'all')
+    );
+    if (!topicsForGrade.some((t) => t.id === selectedTopic)) {
+      setSelectedTopic(topicsForGrade[0]?.id || 'shypyashie');
+    }
+    eduSound.playCorrect();
+  };
 
   const [profile, setProfile] = useState<PlayerProfile>(() => {
     try {
@@ -85,10 +91,7 @@ export default function App() {
         stars: nextStars,
         level: nextLevel,
         gamesPlayed: prev.gamesPlayed + 1,
-        dailyGoal: {
-          ...prev.dailyGoal,
-          currentStars: Math.min(prev.dailyGoal.targetStars, prev.dailyGoal.currentStars + starsEarned),
-        },
+        correctAnswersCount: prev.correctAnswersCount + (starsEarned > 0 ? 5 : 2),
         completedTopics: {
           ...prev.completedTopics,
           [selectedTopic]: true,
@@ -100,6 +103,10 @@ export default function App() {
   const handleUpdateName = (newName: string) => {
     setProfile((prev) => ({ ...prev, name: newName }));
   };
+
+  const visibleTopics = TOPICS.filter(
+    (topic) => topic.gradeLevel === currentGrade || topic.gradeLevel === 'all'
+  );
 
   return (
     <div className="min-h-screen bg-[#f3f4f8] text-slate-800 flex flex-col font-sans selection:bg-amber-300">
@@ -119,9 +126,26 @@ export default function App() {
                 ГРАМОТЕЙКА
               </span>
               <span className="text-[10px] sm:text-[11px] font-bold text-amber-600 uppercase tracking-wider block">
-                Русский язык · 2 класс
+                Русский язык · {currentGrade} класс
               </span>
             </div>
+          </div>
+
+          {/* Grade Switcher (2, 3, 4 класс) */}
+          <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-200 shadow-inner">
+            {([2, 3, 4] as GradeLevel[]).map((grade) => (
+              <button
+                key={grade}
+                onClick={() => handleGradeChange(grade)}
+                className={`px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-xl font-fun text-xs sm:text-sm font-bold transition-all ${
+                  currentGrade === grade
+                    ? 'bg-amber-400 text-slate-900 shadow-sm font-black scale-100'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                }`}
+              >
+                {grade} класс
+              </button>
+            ))}
           </div>
 
           {/* Player Progress Stats & Quick Access */}
@@ -135,17 +159,8 @@ export default function App() {
               </span>
             </div>
 
-            {/* Daily Goal Pill */}
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shadow-inner">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Цель дня:</span>
-              <span className="font-fun font-black text-emerald-700">
-                {profile.dailyGoal.currentStars}/{profile.dailyGoal.targetStars}
-              </span>
-            </div>
-
             {/* Streak Counter */}
-            <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-orange-50 border border-orange-200 text-orange-600 font-fun font-bold text-xs">
+            <div className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-orange-50 border border-orange-200 text-orange-600 font-fun font-bold text-xs">
               <Flame className="w-4 h-4 fill-orange-500 text-orange-600" />
               <span>{profile.streak} дня</span>
             </div>
@@ -156,7 +171,7 @@ export default function App() {
               className="py-1.5 px-3 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
             >
               <BookOpen className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Правила</span>
+              <span className="hidden md:inline">Правила</span>
             </button>
 
             {/* Diploma Button */}
@@ -165,7 +180,7 @@ export default function App() {
               className="py-1.5 px-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
             >
               <Award className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Грамота</span>
+              <span className="hidden md:inline">Грамота</span>
             </button>
 
             {/* Sound Toggle */}
@@ -185,38 +200,45 @@ export default function App() {
         {activeGame === 'rocket' ? (
           <SpaceRocketGame
             selectedTopic={selectedTopic}
+            gradeLevel={currentGrade}
             onFinishGame={handleFinishGame}
             onBackToMenu={() => setActiveGame(null)}
           />
         ) : activeGame === 'chests' ? (
           <TreasureChestsGame
             selectedTopic={selectedTopic}
+            gradeLevel={currentGrade}
             onFinishGame={handleFinishGame}
             onBackToMenu={() => setActiveGame(null)}
           />
         ) : activeGame === 'quiz' ? (
           <SmartOwlQuiz
             selectedTopic={selectedTopic}
+            gradeLevel={currentGrade}
             onFinishGame={handleFinishGame}
             onBackToMenu={() => setActiveGame(null)}
           />
         ) : activeGame === 'detective' ? (
           <DetectiveGame
+            gradeLevel={currentGrade}
             onFinishGame={handleFinishGame}
             onBackToMenu={() => setActiveGame(null)}
           />
         ) : activeGame === 'train' ? (
           <SyllableTrainGame
+            gradeLevel={currentGrade}
             onFinishGame={handleFinishGame}
             onBackToMenu={() => setActiveGame(null)}
           />
         ) : activeGame === 'balloons' ? (
           <BalloonPopGame
+            gradeLevel={currentGrade}
             onFinishGame={handleFinishGame}
             onBackToMenu={() => setActiveGame(null)}
           />
         ) : activeGame === 'bridge' ? (
           <ForestBridgeGame
+            gradeLevel={currentGrade}
             onFinishGame={handleFinishGame}
             onBackToMenu={() => setActiveGame(null)}
           />
@@ -228,32 +250,28 @@ export default function App() {
               <div className="space-y-2 max-w-xl z-10 text-center md:text-left">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/40 text-slate-900 text-xs font-black uppercase tracking-wider backdrop-blur-sm">
                   <Sparkles className="w-3.5 h-3.5 text-amber-800" />
-                  <span>Уровень {profile.level} · Знаток русской речи</span>
+                  <span>Школьная программа · {currentGrade} класс · ФГОС</span>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-fun font-black tracking-tight text-slate-900">
-                  Привет, {profile.name}! 🎓
+                  Тренажёр по русскому языку
                 </h1>
                 <p className="text-sm sm:text-base text-slate-800 font-semibold leading-relaxed">
-                  Выбирай правило для тренировки и открывай одну из 7 развивающих игр: Космос,
-                  Поезд слогов, Шарики, Сундуки или Мостик!
+                  Закрепляй правила и орфограммы {currentGrade} класса в 7 развивающих интерактивных играх. Выбирай нужное правило и тренируй безошибочное письмо!
                 </p>
                 <div className="pt-2 flex flex-wrap gap-2.5 justify-center md:justify-start">
                   <button
-                    onClick={() => {
-                      setSelectedTopic('shypyashie');
-                      setActiveGame('train');
-                      eduSound.playRocket();
-                    }}
+                    onClick={() => setIsRulesModalOpen(true)}
                     className="py-2.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-fun font-black text-xs sm:text-sm shadow-md transition-all flex items-center gap-2 active:scale-95"
                   >
-                    <Train className="w-4 h-4 text-amber-400" />
-                    <span>Новинка: Собрать Поезд Слогов</span>
+                    <BookOpen className="w-4 h-4 text-amber-400" />
+                    <span>Справочник правил ({currentGrade} класс)</span>
                   </button>
                   <button
-                    onClick={() => setIsRulesModalOpen(true)}
-                    className="py-2.5 px-4 rounded-2xl bg-white hover:bg-amber-50 text-slate-800 font-bold text-xs sm:text-sm shadow-sm transition-all"
+                    onClick={() => setIsCertModalOpen(true)}
+                    className="py-2.5 px-4 rounded-2xl bg-white hover:bg-amber-50 text-slate-800 font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-1.5"
                   >
-                    Открыть шпаргалку правил
+                    <Award className="w-4 h-4 text-purple-600" />
+                    <span>Грамота отличника</span>
                   </button>
                 </div>
               </div>
@@ -268,7 +286,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* Step 1: Pick Topic (Выбор темы 2 класса) */}
+            {/* Step 1: Pick Topic for Current Grade */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
@@ -276,16 +294,16 @@ export default function App() {
                     <span className="w-7 h-7 rounded-full bg-amber-400 text-slate-900 text-xs flex items-center justify-center font-black">
                       1
                     </span>
-                    <span>Выбери тему (правило):</span>
+                    <span>Выбери тему ({currentGrade} класс):</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Нажми на правило 2 класса, которое хочешь закрепить
+                    Орфограммы и тренировочные базы подготовлены для программы {currentGrade} класса
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {TOPICS.map((topic) => {
+                {visibleTopics.map((topic) => {
                   const isSelected = selectedTopic === topic.id;
                   const isCompleted = profile.completedTopics[topic.id];
 
@@ -342,17 +360,17 @@ export default function App() {
               </div>
             </div>
 
-            {/* Step 2: Pick Game (Все игры 2 класса - 7 уникальных игр!) */}
+            {/* Step 2: Pick Game */}
             <div className="space-y-3 pt-2">
               <div>
                 <h3 className="font-fun font-black text-xl text-slate-900 flex items-center gap-2">
                   <span className="w-7 h-7 rounded-full bg-emerald-500 text-white text-xs flex items-center justify-center font-black">
                     2
                   </span>
-                  <span>Выбери развивающую игру (7 игр в одном месте!):</span>
+                  <span>Выбери развивающую игру ({currentGrade} класс):</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Каждая игра учит правилам весело и без скуки!
+                  7 игровых механик для отработки орфограмм без скучных заучиваний
                 </p>
               </div>
 
@@ -595,22 +613,22 @@ export default function App() {
       <footer className="w-full bg-white border-t border-slate-200 py-6 px-4 text-center text-xs text-slate-500 mt-auto">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="font-fun font-black text-amber-600">Грамотейка 2 класс</span>
+            <span className="font-fun font-black text-amber-600">Грамотейка · {currentGrade} класс</span>
             <span>·</span>
-            <span>7 развивающих игр по программе русского языка начальной школы</span>
+            <span>7 развивающих тренажёров по программе русского языка начальной школы</span>
           </div>
           <div className="flex items-center gap-4 font-bold text-slate-600">
             <button
               onClick={() => setIsRulesModalOpen(true)}
               className="hover:text-amber-600 transition-colors"
             >
-              Справочник правил
+              Справочник правил ({currentGrade} класс)
             </button>
             <button
               onClick={() => setIsCertModalOpen(true)}
               className="hover:text-amber-600 transition-colors"
             >
-              Получить грамоту
+              Именная грамота
             </button>
           </div>
         </div>
@@ -621,6 +639,7 @@ export default function App() {
         isOpen={isRulesModalOpen}
         onClose={() => setIsRulesModalOpen(false)}
         initialTopic={selectedTopic}
+        gradeLevel={currentGrade}
       />
 
       {/* Certificate Modal */}
@@ -629,6 +648,7 @@ export default function App() {
         onClose={() => setIsCertModalOpen(false)}
         profile={profile}
         onUpdateName={handleUpdateName}
+        gradeLevel={currentGrade}
       />
     </div>
   );

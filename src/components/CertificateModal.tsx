@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { X, Award, Star, Printer, Download, Sparkles } from 'lucide-react';
-import { PlayerProfile } from '../types/game';
+import { PlayerProfile, GradeLevel } from '../types/game';
 
 interface CertificateModalProps {
   isOpen: boolean;
   onClose: () => void;
   profile: PlayerProfile;
   onUpdateName: (name: string) => void;
+  gradeLevel: GradeLevel;
 }
 
 export const CertificateModal: React.FC<CertificateModalProps> = ({
@@ -14,8 +15,9 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   onClose,
   profile,
   onUpdateName,
+  gradeLevel,
 }) => {
-  const [studentName, setStudentName] = useState(profile.name || 'Ученик 2 класса');
+  const [studentName, setStudentName] = useState(profile.name || `Ученик ${gradeLevel} класса`);
   const [isEditing, setIsEditing] = useState(false);
 
   if (!isOpen) return null;
@@ -71,7 +73,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
             <div className="space-y-1">
               <span className="text-xs uppercase font-extrabold tracking-widest text-amber-700">
-                Министерство Грамотности · 2 Класс
+                Министерство Грамотности · {gradeLevel} Класс
               </span>
               <h2 className="text-3xl sm:text-4xl font-fun font-black text-slate-900 tracking-tight">
                 ПОЧЁТНАЯ ГРАМОТА
@@ -115,7 +117,11 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             </div>
 
             <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              За отличное знание правил «ЖИ-ШИ», «ЧА-ЩА», безударных гласных и словарных слов!
+              {gradeLevel === 2
+                ? 'За отличное знание правил «ЖИ-ШИ», «ЧА-ЩА», безударных гласных и словарных слов!'
+                : gradeLevel === 3
+                ? 'За отличное знание непроизносимых согласных, разделительных Ъ и Ь, состава слова и падежей!'
+                : 'За отличное знание I и II спряжения глаголов, падежных окончаний 1, 2, 3 склонения и правила -ТСЯ/-ТЬСЯ!'}
             </p>
 
             {/* Stats Badges */}
@@ -134,7 +140,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             <div className="pt-6 flex items-center justify-between text-xs text-slate-500 max-w-md mx-auto">
               <div>
                 <span className="block font-bold text-slate-700">Умный Лисёнок 🦊</span>
-                <span>Наставник 2 класса</span>
+                <span>Наставник {gradeLevel} класса</span>
               </div>
               <div className="w-14 h-14 rounded-full border-2 border-dashed border-amber-500 flex items-center justify-center text-[10px] font-black text-amber-700 rotate-12 bg-amber-50 shadow-inner">
                 ОТЛИЧНО

@@ -1,4 +1,7 @@
+export type GradeLevel = 2 | 3 | 4;
+
 export type TopicId =
+  // 2nd Grade
   | 'shypyashie'
   | 'bezudarnye'
   | 'parnye'
@@ -6,6 +9,16 @@ export type TopicId =
   | 'slovarnye'
   | 'slogi_perenos'
   | 'myagkiy_znak'
+  // 3rd Grade
+  | 'neproiznosimye'
+  | 'sostav_slova'
+  | 'tverdy_myagkiy_znaki'
+  | 'padezhi'
+  // 4th Grade
+  | 'spryazhenie'
+  | 'okonchaniya_sush'
+  | 'tsya_tsya'
+  // Universal
   | 'all';
 
 export type GameModeId =
@@ -17,10 +30,9 @@ export type GameModeId =
   | 'balloons'
   | 'bridge';
 
-export type DifficultyLevel = 'easy' | 'medium' | 'hard';
-
 export interface TopicInfo {
   id: TopicId;
+  gradeLevel: GradeLevel | 'all';
   title: string;
   shortTitle: string;
   badge: string;
@@ -36,6 +48,7 @@ export interface TopicInfo {
 export interface WordExercise {
   id: string;
   topicId: TopicId;
+  gradeLevel: GradeLevel;
   wordWithGap: string;
   correctLetter: string;
   options: string[];
@@ -62,6 +75,7 @@ export interface ChestDefinition {
 
 export interface DetectiveItem {
   id: string;
+  gradeLevel: GradeLevel;
   words: {
     word: string;
     hasError: boolean;
@@ -73,15 +87,17 @@ export interface DetectiveItem {
 
 export interface SyllableExercise {
   id: string;
+  gradeLevel: GradeLevel;
   fullWord: string;
-  syllables: string[]; // e.g. ["ма", "ши", "на"]
-  scrambledSyllables: string[]; // e.g. ["на", "ма", "ши"]
+  syllables: string[];
+  scrambledSyllables: string[];
   hint: string;
   icon: string;
 }
 
 export interface BalloonPopExercise {
   id: string;
+  gradeLevel: GradeLevel;
   prompt: string;
   topicId: TopicId;
   balloons: {
@@ -95,14 +111,14 @@ export interface BalloonPopExercise {
 
 export interface BridgePair {
   id: string;
-  word: string; // e.g. "вода"
-  matchWord: string; // e.g. "во́ды"
+  gradeLevel: GradeLevel;
+  word: string;
+  matchWord: string;
   rule: string;
 }
 
 export interface PlayerProfile {
   name: string;
-  avatar: string;
   stars: number;
   score: number;
   level: number;
@@ -110,9 +126,4 @@ export interface PlayerProfile {
   gamesPlayed: number;
   streak: number;
   completedTopics: Record<string, boolean>;
-  achievements: string[];
-  dailyGoal: {
-    targetStars: number;
-    currentStars: number;
-  };
 }

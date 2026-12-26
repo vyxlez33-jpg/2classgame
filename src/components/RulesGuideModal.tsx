@@ -1,26 +1,32 @@
 import React, { useState } from 'react';
 import { X, BookOpen, Sparkles, Check, Bookmark } from 'lucide-react';
 import { TOPICS } from '../data/russianCurriculum';
-import { TopicId } from '../types/game';
+import { TopicId, GradeLevel } from '../types/game';
 
 interface RulesGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTopic?: TopicId;
+  gradeLevel: GradeLevel;
 }
 
 export const RulesGuideModal: React.FC<RulesGuideModalProps> = ({
   isOpen,
   onClose,
   initialTopic = 'shypyashie',
+  gradeLevel,
 }) => {
   const [selectedTopicId, setSelectedTopicId] = useState<TopicId>(initialTopic);
 
   if (!isOpen) return null;
 
+  const gradeTopics = TOPICS.filter(
+    (t) => t.id !== 'all' && (t.gradeLevel === gradeLevel || t.gradeLevel === 'all')
+  );
+
   const currentTopic =
-    TOPICS.find((t) => t.id === selectedTopicId) ||
-    TOPICS.find((t) => t.id !== 'all') ||
+    gradeTopics.find((t) => t.id === selectedTopicId) ||
+    gradeTopics[0] ||
     TOPICS[0];
 
   return (
@@ -34,10 +40,10 @@ export const RulesGuideModal: React.FC<RulesGuideModalProps> = ({
             </div>
             <div>
               <h3 className="font-fun font-black text-xl text-slate-900">
-                Шпаргалка правил: 2 класс 📖
+                Шпаргалка правил: {gradeLevel} класс 📖
               </h3>
               <p className="text-xs text-slate-800 font-bold">
-                Всё самое главное по русскому языку в простых картинках
+                Всё самое главное по программе начальной школы в наглядных схемах
               </p>
             </div>
           </div>
@@ -51,8 +57,8 @@ export const RulesGuideModal: React.FC<RulesGuideModalProps> = ({
 
         {/* Topic Selector Tabs */}
         <div className="p-3 bg-amber-50/50 border-b border-amber-100 flex gap-2 overflow-x-auto no-scrollbar shrink-0">
-          {TOPICS.filter((t) => t.id !== 'all').map((topic) => {
-            const isActive = selectedTopicId === topic.id;
+          {gradeTopics.map((topic) => {
+            const isActive = currentTopic.id === topic.id;
             return (
               <button
                 key={topic.id}
