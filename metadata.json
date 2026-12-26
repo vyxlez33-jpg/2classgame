@@ -1,0 +1,6 @@
+{
+  "name": "Bankro - Roblox Coinflip & Adopt Me AMVGG Shop",
+  "description": "Orangish-yellow and black Roblox gaming site featuring Coinflip, Adopt Me AMVGG values pet shop, live chat, recent wins with won side and value, and Roblox authorization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
